@@ -7,7 +7,8 @@ An end-to-end data project: an automated pipeline collects Premier League result
 bookmaker odds, a machine learning model forecasts match outcomes, and the forecasts are
 compared with the betting market every week.
 
-> Status: **Phases 1–6 complete**, now updating itself every Friday. Next: a live dashboard.
+> Status: **All 7 phases complete.** The project updates itself every Friday, and an
+> interactive dashboard shows the latest forecasts ([run it locally](#dashboard-phase-7)).
 >
 > Figures in this README are a snapshot of results up to 2 November 2026. The latest
 > numbers are in [`outputs/model_performance.json`](outputs/model_performance.json) and
@@ -33,7 +34,7 @@ product (entertainment)**.
 | 4. Model | Forecast Home/Draw/Away probabilities; compare logistic regression and gradient boosting against the market | ML, time-based validation, calibration | ✅ |
 | 5. Betting backtest | Bet on model-vs-market disagreements, track ROI, test for luck with simulation | Finance thinking, statistics | ✅ |
 | 6. Automation | GitHub Actions runs unit tests and the full pipeline weekly, forecasts upcoming fixtures and commits the results | CI/CD, testing, scheduling | ✅ |
-| 7. Dashboard | Streamlit app: upcoming fixtures, predictions, model track record | Deployment, storytelling | ⬜ |
+| 7. Dashboard | Streamlit app: next fixtures, recent results, team ratings, model vs market, backtest | Data apps, storytelling | ✅ |
 
 ## Key findings (Phase 2)
 Based on 1,990 Premier League matches, 2021-22 to 2026-27 (season in progress).
@@ -139,12 +140,33 @@ Every Friday at 09:00 UTC a [GitHub Actions workflow](.github/workflows/weekly-u
 New seasons are picked up automatically each August. A [second workflow](.github/workflows/tests.yml)
 runs the tests on every push.
 
-**Tests** ([`tests/test_pipeline.py`](tests/test_pipeline.py)) use small made-up seasons, so
+**Pipeline tests** ([`tests/test_pipeline.py`](tests/test_pipeline.py)) use small made-up seasons, so
 they run in about a second without downloading anything. They check that rolling form uses only
 earlier matches, that a match's own result never leaks into its features, that upcoming
 fixtures get features, that market probabilities sum to 1, that log loss reads the outcome
 columns in the right order, and that seasons roll over in August. Removing the `shift(1)` that
 prevents leakage makes two of them fail.
+
+## Dashboard (Phase 7)
+An interactive [Streamlit](https://streamlit.io/) app ([`app.py`](app.py)) with six tabs:
+
+| Tab | Shows |
+|---|---|
+| **Next fixtures** | Model and market probabilities for the next round of matches |
+| **Recent results** | How the model's and the market's favourites did in the latest 20 matches |
+| **Team ratings** | Current Elo ranking with each team's last five results |
+| **Model vs market** | Scores on unseen matches, running log loss, calibration |
+| **Betting backtest** | Cumulative profit, results by type of bet, and why it loses |
+| **About** | The method in six steps |
+
+It reads only the small files in [`outputs/`](outputs/) that the weekly workflow refreshes, so
+it never needs the database and stays current on its own.
+[`tests/test_app.py`](tests/test_app.py) runs the whole app headlessly, with and without
+fixtures, and fails on any error.
+
+```bash
+streamlit run app.py
+```
 
 ## Data source
 [football-data.co.uk](https://www.football-data.co.uk/): free match results, stats
@@ -158,6 +180,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 python -m pytest            # unit tests
 python src/pipeline.py      # the whole project, start to finish (~10 seconds)
+streamlit run app.py        # the dashboard, at http://localhost:8501
 ```
 
 Each step can also run on its own: `src/ingest.py`, `src/features.py`, `src/model.py`,
@@ -172,6 +195,8 @@ premier-league-match-forecasting/
 ├── .github/workflows/
 │   ├── tests.yml           # run the tests on every push
 │   └── weekly-update.yml   # Phase 6: weekly pipeline run
+├── .streamlit/config.toml  # dashboard theme
+├── app.py           # Phase 7: Streamlit dashboard
 ├── data/            # SQLite database (generated)
 ├── images/          # charts used in this README
 ├── notebooks/
@@ -179,8 +204,11 @@ premier-league-match-forecasting/
 │   ├── 04_model.ipynb      # Phase 4: model selection, test vs market, calibration
 │   └── 05_backtest.ipynb   # Phase 5: betting backtest, luck test, breakdowns
 ├── outputs/         # refreshed weekly by GitHub Actions
-│   ├── model_performance.json
-│   └── upcoming_predictions.csv
+│   ├── model_performance.json   # latest scores and backtest
+│   ├── upcoming_predictions.csv # next round's forecasts
+│   ├── test_predictions.csv     # every forecast on unseen matches
+│   ├── bets.csv                 # every backtest bet
+│   └── team_table.csv           # current Elo ratings and form
 ├── sql/
 │   └── 02_exploration.sql  # Phase 2: SQL analysis + findings
 ├── src/
@@ -191,7 +219,8 @@ premier-league-match-forecasting/
 │   ├── predict.py   # Phase 6: forecast upcoming fixtures
 │   └── pipeline.py  # Phase 6: run everything in order
 ├── tests/
-│   └── test_pipeline.py    # unit tests
+│   ├── test_pipeline.py    # unit tests for the pipeline
+│   └── test_app.py         # runs the dashboard headlessly
 ├── pytest.ini
 ├── requirements.txt
 └── README.md

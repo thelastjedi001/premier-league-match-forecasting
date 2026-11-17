@@ -75,8 +75,8 @@ def add_rolling_stats(teams: pd.DataFrame) -> pd.DataFrame:
     return teams
 
 
-def elo_ratings(matches: pd.DataFrame) -> pd.DataFrame:
-    """Each team's Elo rating going into every match, updated after each result."""
+def run_elo(matches: pd.DataFrame) -> tuple:
+    """Each team's Elo rating going into every match, plus every team's rating after the last one."""
     ratings = {}
     first_season = matches["season"].min()
     season, last_season_teams, this_season_teams = None, set(), set()
@@ -108,7 +108,28 @@ def elo_ratings(matches: pd.DataFrame) -> pd.DataFrame:
         ratings[m.home_team] = home + change
         ratings[m.away_team] = away - change
 
-    return pd.DataFrame(rows, columns=["match_id", "home_elo", "away_elo"])
+    return pd.DataFrame(rows, columns=["match_id", "home_elo", "away_elo"]), ratings
+
+
+def elo_ratings(matches: pd.DataFrame) -> pd.DataFrame:
+    return run_elo(matches)[0]
+
+
+def team_table(matches: pd.DataFrame) -> pd.DataFrame:
+    """Current season: every team's Elo rating now, plus its form over the last 5 matches."""
+    _, ratings = run_elo(matches)
+    season = matches["season"].max()
+    played = team_view(matches[(matches["season"] == season) & matches["result"].notna()])
+    recent = played.groupby("team").tail(WINDOW).groupby("team")
+    table = pd.DataFrame({
+        "played": played.groupby("team").size(),
+        "elo": pd.Series({t: ratings[t] for t in played["team"].unique()}),
+        f"points_last{WINDOW}": recent["points"].sum(),
+        f"goals_for_last{WINDOW}": recent["goals_for"].sum(),
+        f"goals_against_last{WINDOW}": recent["goals_against"].sum(),
+        "form": recent["points"].agg(lambda p: "".join({3: "W", 1: "D", 0: "L"}[x] for x in p)),
+    })
+    return table.sort_values("elo", ascending=False).rename_axis("team").reset_index()
 
 
 def market_probabilities(matches: pd.DataFrame) -> pd.DataFrame:

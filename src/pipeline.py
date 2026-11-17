@@ -5,7 +5,8 @@ Phase 6: Run the whole project end to end with one command.
 
 Downloads the latest results, rebuilds features, retrains and re-tests the model, re-runs
 the backtest, forecasts upcoming fixtures, and writes a summary to
-outputs/model_performance.json. GitHub Actions runs this every week.
+outputs/model_performance.json plus the CSVs the dashboard reads. GitHub Actions runs this
+every week.
 """
 
 import json
@@ -23,7 +24,8 @@ import predict
 
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "data" / "football.db"
-SUMMARY_PATH = ROOT / "outputs" / "model_performance.json"
+OUTPUTS = ROOT / "outputs"
+SUMMARY_PATH = OUTPUTS / "model_performance.json"
 
 STEPS = [
     ("Download results", ingest.main),
@@ -62,14 +64,22 @@ def summary(conn: sqlite3.Connection) -> dict:
     }
 
 
+def export_dashboard_data(conn: sqlite3.Connection) -> None:
+    """Small CSVs the dashboard reads, since the database itself isn't kept on GitHub."""
+    pd.read_sql("SELECT * FROM predictions", conn).round(4).to_csv(OUTPUTS / "test_predictions.csv", index=False)
+    pd.read_sql("SELECT * FROM bets", conn).round(4).to_csv(OUTPUTS / "bets.csv", index=False)
+    features.team_table(features.load_matches(conn)).round(1).to_csv(OUTPUTS / "team_table.csv", index=False)
+
+
 def main() -> None:
     for number, (name, step) in enumerate(STEPS, start=1):
         print(f"\n=== Step {number}/{len(STEPS)}: {name} ===")
         step()
 
+    OUTPUTS.mkdir(exist_ok=True)
     with sqlite3.connect(DB_PATH) as conn:
         result = summary(conn)
-    SUMMARY_PATH.parent.mkdir(exist_ok=True)
+        export_dashboard_data(conn)
     SUMMARY_PATH.write_text(json.dumps(result, indent=2) + "\n")
     print(f"\n=== Done. Summary saved to {SUMMARY_PATH.relative_to(ROOT)} ===")
     print(json.dumps(result, indent=2))

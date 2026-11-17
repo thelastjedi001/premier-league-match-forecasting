@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from features import build_features, number_matches
+from features import build_features, number_matches, team_table
 from ingest import season_label, seasons_to_download
 from model import score
 
@@ -96,6 +96,15 @@ def test_log_loss_reads_columns_in_home_draw_away_order():
     # alphabetically (A, D, H) and gets this badly wrong, which is why model.score avoids it.
     probs = np.array([[0.9, 0.05, 0.05], [0.05, 0.05, 0.9]])
     assert score(probs, pd.Series(["H", "A"]))["log_loss"] == pytest.approx(-np.log(0.9))
+
+
+def test_team_table_ranks_every_team_with_its_last_five_results(matches):
+    table = team_table(matches)
+    assert sorted(table["team"]) == sorted(TEAMS)
+    assert table["elo"].is_monotonic_decreasing
+    assert (table["form"].str.len() == 5).all()
+    ashford = table.set_index("team").loc["Ashford"]
+    assert ashford["points_last5"] == team_points(matches, "Ashford").tail(5).sum()
 
 
 def test_seasons_roll_over_in_august():

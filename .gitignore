@@ -10,3 +10,6 @@ data/*.db
 
 # Test cache
 .pytest_cache/
+
+# Local editor/assistant settings
+.claude/
