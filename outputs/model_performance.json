@@ -1,22 +1,22 @@
 {
-  "updated_at": "2026-11-23 18:55 UTC",
-  "results_through": "2026-11-22",
-  "matches_in_database": 2009,
+  "updated_at": "2026-11-27 18:41 UTC",
+  "results_through": "2026-11-23",
+  "matches_in_database": 2010,
   "test": {
     "seasons": [
       "2025-26",
       "2026-27"
     ],
-    "matches": 473,
+    "matches": 474,
     "model": {
-      "log_loss": 1.0342,
-      "brier": 0.6225,
-      "accuracy": 0.4778
+      "log_loss": 1.0341,
+      "brier": 0.6224,
+      "accuracy": 0.4789
     },
     "market": {
-      "log_loss": 1.0229,
-      "brier": 0.6153,
-      "accuracy": 0.4884
+      "log_loss": 1.0225,
+      "brier": 0.615,
+      "accuracy": 0.4895
     }
   },
   "backtest": {
