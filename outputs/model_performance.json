@@ -1,31 +1,31 @@
 {
-  "updated_at": "2026-11-27 18:41 UTC",
-  "results_through": "2026-11-23",
-  "matches_in_database": 2010,
+  "updated_at": "2026-12-04 17:43 UTC",
+  "results_through": "2026-12-03",
+  "matches_in_database": 2030,
   "test": {
     "seasons": [
       "2025-26",
       "2026-27"
     ],
-    "matches": 474,
+    "matches": 494,
     "model": {
-      "log_loss": 1.0341,
-      "brier": 0.6224,
-      "accuracy": 0.4789
+      "log_loss": 1.0329,
+      "brier": 0.6215,
+      "accuracy": 0.4798
     },
     "market": {
-      "log_loss": 1.0225,
-      "brier": 0.615,
-      "accuracy": 0.4895
+      "log_loss": 1.0234,
+      "brier": 0.6156,
+      "accuracy": 0.4899
     }
   },
   "backtest": {
-    "bets": 190.0,
-    "win_rate": 0.2474,
-    "avg_odds": 4.4152,
-    "profit": -257.5,
-    "roi": -0.1355,
-    "luck_test_share_as_good": 0.727
+    "bets": 197.0,
+    "win_rate": 0.2538,
+    "avg_odds": 4.3894,
+    "profit": -233.4,
+    "roi": -0.1185,
+    "luck_test_share_as_good": 0.683
   },
   "upcoming_fixtures": 10
 }
